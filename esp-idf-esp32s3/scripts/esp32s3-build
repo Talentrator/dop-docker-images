@@ -36,10 +36,19 @@ project=$(realpath "$project")
 name=$(basename "$project")
 out=$(realpath -m "${out:-build/esp32s3}")
 
+# Self-contained defaults when container ENV is stripped (Daytona/Harbor login or exec shells)
+export HOME="${HOME:-/tmp}"
+export IDF_PATH="${IDF_PATH:-/opt/esp/idf}"
+export IDF_TOOLS_PATH="${IDF_TOOLS_PATH:-/opt/esp/tools}"
+export IDF_PYTHON_ENV_PATH="${IDF_PYTHON_ENV_PATH:-/opt/esp/python}"
+export ESP_ROM_ELF_DIR="${ESP_ROM_ELF_DIR:-/opt/esp/rom-elfs/}"
+export IDF_COMPONENT_MANAGER="${IDF_COMPONENT_MANAGER:-1}"
+export IDF_CCACHE_ENABLE="${IDF_CCACHE_ENABLE:-0}"
+export IDF_TARGET="${IDF_TARGET:-esp32s3}"
+
 # IDF's own Python first, whatever venv is active (a grader's pytest venv lacks IDF's packages)
 unset VIRTUAL_ENV PYTHONHOME PYTHONPATH
-export PATH="$IDF_PYTHON_ENV_PATH/bin:$IDF_PATH/tools:/opt/esp/toolchain-bin:$PATH"
-export IDF_TARGET=esp32s3
+export PATH="$IDF_PYTHON_ENV_PATH/bin:$IDF_PATH/tools:/opt/esp/toolchain-bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"
 
 work=$(mktemp -d "/tmp/esp32s3-$name-XXXX")
 trap 'rm -rf "$work"' EXIT

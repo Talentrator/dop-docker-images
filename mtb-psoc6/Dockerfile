@@ -133,6 +133,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=fetch /opt/mtb /opt/mtb
+RUN printf '%s\n' \
+      'export MTB_DIR="${MTB_DIR:-/opt/mtb}"' \
+      'export MTB_LIBS="${MTB_LIBS:-/opt/mtb/libs}"' \
+      "export MTB_PDL_VERSION=${MTB_PDL_VERSION}" \
+      'export CY_TOOLS_PATHS="${CY_TOOLS_PATHS:-/opt/mtb/tools_3.0}"' \
+      'export ARM_GCC_DIR="${ARM_GCC_DIR:-/opt/mtb/gcc}"' \
+      'export PATH="/opt/mtb/gcc/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"' \
+      > /etc/profile.d/mtb-psoc6.sh \
+    && chmod 644 /etc/profile.d/mtb-psoc6.sh
 COPY scripts/tools_3.0/ /opt/mtb/tools_3.0/
 COPY scripts/templates/ /opt/mtb/templates/
 COPY --chmod=755 scripts/psoc6-build /usr/local/bin/psoc6-build

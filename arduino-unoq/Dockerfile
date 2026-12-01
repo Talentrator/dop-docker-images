@@ -92,6 +92,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=fetch /opt/arduino /opt/arduino
 
+RUN printf '%s\n' \
+      "export UNOQ_CORE_VERSION=${UNOQ_CORE_VERSION}" \
+      'export UNOQ_FQBN="${UNOQ_FQBN:-arduino:zephyr:unoq}"' \
+      'export ARDUINO_DIRECTORIES_DATA="${ARDUINO_DIRECTORIES_DATA:-/opt/arduino/data}"' \
+      'export ARDUINO_DIRECTORIES_USER="${ARDUINO_DIRECTORIES_USER:-/opt/arduino/user}"' \
+      'export ARDUINO_DIRECTORIES_DOWNLOADS="${ARDUINO_DIRECTORIES_DOWNLOADS:-/tmp/arduino-dl}"' \
+      'export ARDUINO_UPDATER_ENABLE_NOTIFICATION="${ARDUINO_UPDATER_ENABLE_NOTIFICATION:-false}"' \
+      "export ARDUINO_CORE=\"\${ARDUINO_CORE:-/opt/arduino/data/packages/arduino/hardware/zephyr/${UNOQ_CORE_VERSION}}\"" \
+      'export PATH="/opt/arduino/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"' \
+      > /etc/profile.d/arduino-unoq.sh \
+    && chmod 644 /etc/profile.d/arduino-unoq.sh
+
 COPY --chmod=755 scripts/unoq-build /usr/local/bin/unoq-build
 COPY --chmod=755 scripts/smoke-test.sh /usr/local/bin/unoq-smoke-test
 

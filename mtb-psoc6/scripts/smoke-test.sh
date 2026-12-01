@@ -47,6 +47,12 @@ python3 -m venv "$work/venv"
   psoc6-build -o "$work/out-venv" /opt/mtb/templates/blinky > "$work/venv.log" 2>&1 && [ -f "$work/out-venv/blinky.hex" ] ) \
   && pass+=(blinky_venv) || { fail+=(blinky_venv); tail -30 "$work/venv.log"; }
 
+echo "==== blinky with stripped ENV + login shell"
+( env -i PATH=/usr/bin:/bin /usr/local/bin/psoc6-build -o "$work/out-stripped" /opt/mtb/templates/blinky > "$work/stripped.log" 2>&1 \
+  && [ -f "$work/out-stripped/blinky.hex" ] \
+  && env -i PATH=/usr/bin:/bin bash -lc 'arm-none-eabi-gcc --version | head -1' >> "$work/stripped.log" 2>&1 ) \
+  && pass+=(blinky_stripped) || { fail+=(blinky_stripped); tail -30 "$work/stripped.log"; }
+
 echo
 echo "PASS (${#pass[@]}): ${pass[*]}"
 echo "FAIL (${#fail[@]}): ${fail[*]:-}"

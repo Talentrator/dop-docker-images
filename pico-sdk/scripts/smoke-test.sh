@@ -57,6 +57,12 @@ python3 -m venv "$work/venv"
   && [ -s "$work/out-venv/hello.uf2" ] ) \
   && pass+=(hello_venv) || { fail+=(hello_venv); tail -30 "$work/venv.log"; }
 
+echo "==== hello with stripped ENV + login shell"
+( env -i PATH=/usr/bin:/bin /usr/local/bin/pico-build -o "$work/out-stripped" /opt/pico/templates/hello > "$work/stripped.log" 2>&1 \
+  && [ -s "$work/out-stripped/hello.uf2" ] \
+  && env -i PATH=/usr/bin:/bin bash -lc 'arm-none-eabi-gcc --version | head -1 && picotool version' >> "$work/stripped.log" 2>&1 ) \
+  && pass+=(hello_stripped) || { fail+=(hello_stripped); tail -30 "$work/stripped.log"; }
+
 echo
 echo "PASS (${#pass[@]}): ${pass[*]}"
 echo "FAIL (${#fail[@]}): ${fail[*]:-}"

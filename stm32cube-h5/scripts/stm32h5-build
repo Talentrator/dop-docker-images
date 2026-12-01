@@ -16,6 +16,12 @@
 # Defaults: OUT_DIR=./build, BUILD_TYPE=Release (-Os -g; Debug is -Og -g3).
 set -euo pipefail
 
+export HOME="${HOME:-/tmp}"
+export STM32CUBEH5="${STM32CUBEH5:-/opt/st/STM32CubeH5}"
+export STM32H5_CMAKE="${STM32H5_CMAKE:-/opt/st/cmake}"
+export ARM_GCC_DIR="${ARM_GCC_DIR:-/opt/st/gcc}"
+export PATH="$ARM_GCC_DIR/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"
+
 out=""
 btype=Release
 while getopts "o:t:h" opt; do

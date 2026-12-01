@@ -88,13 +88,32 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/opt/esp/idf/tools:/opt/esp/toolchain-bin:/opt/esp/python/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # cmake and ninja for idf.py, python3 for IDF's env, python3-venv for a venv
-# of your own (graders make one), git and make for whoever wants them
+# of your own (graders make one), numpy/scipy for DSP analysis tasks, git and make for whoever wants them
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates cmake ninja-build git make python3 python3-venv libusb-1.0-0 \
+        ca-certificates cmake ninja-build git make python3 python3-venv python3-numpy python3-scipy libusb-1.0-0 \
         less vim-tiny file xxd \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=fetch /opt/esp /opt/esp
+
+# expose apt-installed numpy/scipy to IDF's venv after its own pinned packages, and
+# restore the ESP-IDF environment in login shells when container ENV is stripped
+RUN set -eux; \
+    for sp in /opt/esp/python/lib/python*/site-packages; do \
+      echo "/usr/lib/python3/dist-packages" > "$sp/system-dist-packages.pth"; \
+    done; \
+    printf '%s\n' \
+      "export IDF_VERSION=${IDF_VERSION}" \
+      'export IDF_PATH="${IDF_PATH:-/opt/esp/idf}"' \
+      'export IDF_TOOLS_PATH="${IDF_TOOLS_PATH:-/opt/esp/tools}"' \
+      'export IDF_PYTHON_ENV_PATH="${IDF_PYTHON_ENV_PATH:-/opt/esp/python}"' \
+      'export IDF_TARGET="${IDF_TARGET:-esp32s3}"' \
+      'export ESP_ROM_ELF_DIR="${ESP_ROM_ELF_DIR:-/opt/esp/rom-elfs/}"' \
+      'export IDF_COMPONENT_MANAGER="${IDF_COMPONENT_MANAGER:-1}"' \
+      'export IDF_CCACHE_ENABLE="${IDF_CCACHE_ENABLE:-0}"' \
+      'export PATH="$IDF_PATH/tools:/opt/esp/toolchain-bin:$IDF_PYTHON_ENV_PATH/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"' \
+      > /etc/profile.d/esp-idf.sh; \
+    chmod 644 /etc/profile.d/esp-idf.sh
 
 COPY --chmod=755 scripts/esp32s3-build /usr/local/bin/esp32s3-build
 COPY --chmod=755 scripts/smoke-test.sh /usr/local/bin/esp32s3-smoke-test
@@ -104,7 +123,9 @@ COPY scripts/templates /opt/esp/templates
 RUN set -eux; \
     idf.py --version; \
     xtensa-esp32s3-elf-gcc --version | head -1; \
-    esptool.py version | tail -1
+    esptool.py version | tail -1; \
+    python3 -c "import numpy, scipy; print('venv:', numpy.__version__, scipy.__version__)"; \
+    /usr/bin/python3 -c "import numpy, scipy; print('sys:', numpy.__version__, scipy.__version__)"
 
 LABEL org.opencontainers.image.title="esp-idf-esp32s3" \
       org.opencontainers.image.description="ESP-IDF v${IDF_VERSION} for the ESP32-S3 (Adafruit Feather ESP32-S3 Reverse TFT), with esp32s3-build"

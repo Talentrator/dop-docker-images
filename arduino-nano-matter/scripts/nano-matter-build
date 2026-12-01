@@ -17,6 +17,14 @@
 # Defaults: STACK=none, OUT_DIR=./build/nano_matter.
 set -euo pipefail
 
+export HOME="${HOME:-/tmp}"
+export ARDUINO_DIRECTORIES_DATA="${ARDUINO_DIRECTORIES_DATA:-/opt/arduino/data}"
+export ARDUINO_DIRECTORIES_USER="${ARDUINO_DIRECTORIES_USER:-/opt/arduino/user}"
+export ARDUINO_DIRECTORIES_DOWNLOADS="${ARDUINO_DIRECTORIES_DOWNLOADS:-/tmp/arduino-dl}"
+export ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS="${ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS:-https://siliconlabs.github.io/arduino/package_arduinosilabs_index.json}"
+export ARDUINO_UPDATER_ENABLE_NOTIFICATION="${ARDUINO_UPDATER_ENABLE_NOTIFICATION:-false}"
+export PATH="/opt/arduino/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"
+
 fqbn=${NANO_MATTER_FQBN:-SiliconLabs:silabs:nano_matter}
 stack=none
 out=""
