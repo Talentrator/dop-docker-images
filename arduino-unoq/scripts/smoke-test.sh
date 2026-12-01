@@ -56,6 +56,8 @@ PATH="$OUT/venv/bin:$PATH" build scroll_in_venv "$OUT/src/scroll"
 echo "==> scroll_stripped_env"
 if env -i PATH=/usr/bin:/bin /usr/local/bin/unoq-build -o "$OUT/scroll_stripped" "$OUT/src/scroll" >"$OUT/scroll_stripped.log" 2>&1 \
    && [ -s "$OUT/scroll_stripped/scroll.hex" ] \
+   && env -i PATH=/usr/local/bin:/usr/bin:/bin sh -c 'arduino-cli version' >>"$OUT/scroll_stripped.log" 2>&1 \
+   && env -i PATH=/usr/local/bin:/usr/bin:/bin bash -c 'arduino-cli version' >>"$OUT/scroll_stripped.log" 2>&1 \
    && env -i PATH=/usr/bin:/bin bash -lc 'arduino-cli version' >>"$OUT/scroll_stripped.log" 2>&1; then
   pass+=(scroll_stripped_env)
 else

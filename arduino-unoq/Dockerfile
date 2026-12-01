@@ -102,7 +102,15 @@ RUN printf '%s\n' \
       "export ARDUINO_CORE=\"\${ARDUINO_CORE:-/opt/arduino/data/packages/arduino/hardware/zephyr/${UNOQ_CORE_VERSION}}\"" \
       'export PATH="/opt/arduino/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"' \
       > /etc/profile.d/arduino-unoq.sh \
-    && chmod 644 /etc/profile.d/arduino-unoq.sh
+    && chmod 644 /etc/profile.d/arduino-unoq.sh \
+    && printf '%s\n' \
+      '#!/bin/sh' \
+      'set -eu' \
+      '. /etc/profile.d/arduino-unoq.sh' \
+      'export HOME="${HOME:-/tmp}"' \
+      'exec /opt/arduino/bin/arduino-cli "$@"' \
+      > /usr/local/bin/arduino-cli \
+    && chmod 755 /usr/local/bin/arduino-cli
 
 COPY --chmod=755 scripts/unoq-build /usr/local/bin/unoq-build
 COPY --chmod=755 scripts/smoke-test.sh /usr/local/bin/unoq-smoke-test

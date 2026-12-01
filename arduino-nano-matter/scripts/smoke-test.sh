@@ -59,6 +59,8 @@ echo "==> rgb_stripped_env (none)"
 if env -i PATH=/usr/bin:/bin /usr/local/bin/nano-matter-build -s none -o "$OUT/rgb_stripped" "$OUT/src/rgb" >"$OUT/rgb_stripped.log" 2>&1 \
    && hex=$(ls "$OUT/rgb_stripped"/*.hex | grep -v '\.sketch\.hex$') \
    && grep -q '^:100000' "$hex" && grep -q '^:1060000' "$hex" \
+   && env -i PATH=/usr/local/bin:/usr/bin:/bin sh -c 'arduino-cli version' >>"$OUT/rgb_stripped.log" 2>&1 \
+   && env -i PATH=/usr/local/bin:/usr/bin:/bin bash -c 'arduino-cli version' >>"$OUT/rgb_stripped.log" 2>&1 \
    && env -i PATH=/usr/bin:/bin bash -lc 'arduino-cli version' >>"$OUT/rgb_stripped.log" 2>&1; then
   pass+=(rgb_stripped_env)
 else

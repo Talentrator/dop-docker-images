@@ -44,11 +44,13 @@ python3 -m venv "$work/venv"
   && [ -f "$work/out-venv/echo.bin" ] ) \
   && pass+=(echo_venv) || { fail+=(echo_venv); tail -30 "$work/venv.log"; }
 
-echo "==== echo with stripped ENV + numpy/scipy + login shell"
+echo "==== echo with stripped ENV + numpy/scipy + login/non-login shells"
 ( env -i PATH=/usr/bin:/bin /usr/local/bin/atoms3r-build -o "$work/out-stripped" $T/echo > "$work/stripped.log" 2>&1 \
   && [ -f "$work/out-stripped/echo.bin" ] \
   && env -i PATH=/usr/bin:/bin /usr/bin/python3 -c "import numpy, scipy" \
   && /opt/esp/python/bin/python3 -c "import numpy, scipy" \
+  && env -i PATH=/usr/local/bin:/usr/bin:/bin sh -c 'idf.py --version && esptool.py version' >> "$work/stripped.log" 2>&1 \
+  && env -i PATH=/usr/local/bin:/usr/bin:/bin bash -c 'idf.py --version && esptool.py version' >> "$work/stripped.log" 2>&1 \
   && env -i PATH=/usr/bin:/bin bash -lc 'idf.py --version && python3 -c "import numpy, scipy"' >> "$work/stripped.log" 2>&1 ) \
   && pass+=(stripped_env) || { fail+=(stripped_env); tail -30 "$work/stripped.log"; }
 

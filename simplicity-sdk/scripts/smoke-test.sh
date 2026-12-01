@@ -33,6 +33,8 @@ echo "==> iostream_stripped_env"
 if env -i PATH=/usr/bin:/bin /usr/local/bin/sisdk-build -b "$board" -o "$OUT/iostream_stripped" \
      "$SISDK/platform_sample_app/app/common/example/iostream_usart_baremetal/iostream_usart_baremetal.slcp" >"$OUT/iostream_stripped.log" 2>&1 \
    && ls "$OUT/iostream_stripped"/*.hex >/dev/null 2>&1 \
+   && env -i PATH=/usr/local/bin:/usr/bin:/bin sh -c 'slc --version' >>"$OUT/iostream_stripped.log" 2>&1 \
+   && env -i PATH=/usr/local/bin:/usr/bin:/bin bash -c 'slc --version' >>"$OUT/iostream_stripped.log" 2>&1 \
    && env -i PATH=/usr/bin:/bin bash -lc 'arm-none-eabi-gcc --version | head -1 && slc --version' >>"$OUT/iostream_stripped.log" 2>&1; then
   pass+=(iostream_stripped_env)
 else

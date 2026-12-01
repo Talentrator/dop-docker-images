@@ -42,7 +42,7 @@ ARG IDF_VERSION
 # in IDF's own components, so `REQUIRES esp_codec_dev` works in any project, with idf.py too
 COPY --from=fetch /out/esp_codec_dev /opt/esp/idf/components/esp_codec_dev
 
-# Ensure numpy/scipy and /etc/profile.d/esp-idf.sh are present even before BASE digest is bumped
+# Ensure numpy/scipy, /etc/profile.d/esp-idf.sh, and /usr/local/bin wrappers are present even before BASE digest is bumped
 RUN set -eux; \
     apt-get update && apt-get install -y --no-install-recommends \
         python3-numpy python3-scipy \
@@ -62,6 +62,25 @@ RUN set -eux; \
       'export PATH="$IDF_PATH/tools:/opt/esp/toolchain-bin:$IDF_PYTHON_ENV_PATH/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"' \
       > /etc/profile.d/esp-idf.sh; \
     chmod 644 /etc/profile.d/esp-idf.sh; \
+    printf '%s\n' \
+      '#!/bin/sh' \
+      'set -eu' \
+      '. /etc/profile.d/esp-idf.sh' \
+      'export HOME="${HOME:-/tmp}"' \
+      'unset VIRTUAL_ENV PYTHONHOME PYTHONPATH' \
+      'exec "$IDF_PYTHON_ENV_PATH/bin/python3" "$IDF_PATH/tools/idf.py" "$@"' \
+      > /usr/local/bin/idf.py; \
+    printf '%s\n' \
+      '#!/bin/sh' \
+      'set -eu' \
+      '. /etc/profile.d/esp-idf.sh' \
+      'export HOME="${HOME:-/tmp}"' \
+      'unset VIRTUAL_ENV PYTHONHOME PYTHONPATH' \
+      'exec "$IDF_PYTHON_ENV_PATH/bin/python3" -m esptool "$@"' \
+      > /usr/local/bin/esptool.py; \
+    chmod 755 /usr/local/bin/idf.py /usr/local/bin/esptool.py; \
+    env -i PATH=/usr/local/bin:/usr/bin:/bin sh -c 'idf.py --version && esptool.py version | tail -1'; \
+    env -i PATH=/usr/local/bin:/usr/bin:/bin bash -c 'idf.py --version'; \
     /usr/bin/python3 -c "import numpy, scipy"; \
     /opt/esp/python/bin/python3 -c "import numpy, scipy"
 

@@ -96,8 +96,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=fetch /opt/esp /opt/esp
 
-# expose apt-installed numpy/scipy to IDF's venv after its own pinned packages, and
-# restore the ESP-IDF environment in login shells when container ENV is stripped
+# expose apt-installed numpy/scipy to IDF's venv after its own pinned packages,
+# restore the ESP-IDF environment in login shells when container ENV is stripped,
+# and wrap idf.py / esptool.py in /usr/local/bin for non-login shells
 RUN set -eux; \
     for sp in /opt/esp/python/lib/python*/site-packages; do \
       echo "/usr/lib/python3/dist-packages" > "$sp/system-dist-packages.pth"; \
@@ -113,7 +114,24 @@ RUN set -eux; \
       'export IDF_CCACHE_ENABLE="${IDF_CCACHE_ENABLE:-0}"' \
       'export PATH="$IDF_PATH/tools:/opt/esp/toolchain-bin:$IDF_PYTHON_ENV_PATH/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"' \
       > /etc/profile.d/esp-idf.sh; \
-    chmod 644 /etc/profile.d/esp-idf.sh
+    chmod 644 /etc/profile.d/esp-idf.sh; \
+    printf '%s\n' \
+      '#!/bin/sh' \
+      'set -eu' \
+      '. /etc/profile.d/esp-idf.sh' \
+      'export HOME="${HOME:-/tmp}"' \
+      'unset VIRTUAL_ENV PYTHONHOME PYTHONPATH' \
+      'exec "$IDF_PYTHON_ENV_PATH/bin/python3" "$IDF_PATH/tools/idf.py" "$@"' \
+      > /usr/local/bin/idf.py; \
+    printf '%s\n' \
+      '#!/bin/sh' \
+      'set -eu' \
+      '. /etc/profile.d/esp-idf.sh' \
+      'export HOME="${HOME:-/tmp}"' \
+      'unset VIRTUAL_ENV PYTHONHOME PYTHONPATH' \
+      'exec "$IDF_PYTHON_ENV_PATH/bin/python3" -m esptool "$@"' \
+      > /usr/local/bin/esptool.py; \
+    chmod 755 /usr/local/bin/idf.py /usr/local/bin/esptool.py
 
 COPY --chmod=755 scripts/esp32s3-build /usr/local/bin/esp32s3-build
 COPY --chmod=755 scripts/smoke-test.sh /usr/local/bin/esp32s3-smoke-test
@@ -122,6 +140,8 @@ COPY scripts/templates /opt/esp/templates
 # idf.py works for any user: it writes only to the project's build folder
 RUN set -eux; \
     idf.py --version; \
+    env -i PATH=/usr/local/bin:/usr/bin:/bin sh -c 'idf.py --version && esptool.py version | tail -1'; \
+    env -i PATH=/usr/local/bin:/usr/bin:/bin bash -c 'idf.py --version'; \
     xtensa-esp32s3-elf-gcc --version | head -1; \
     esptool.py version | tail -1; \
     python3 -c "import numpy, scipy; print('venv:', numpy.__version__, scipy.__version__)"; \
