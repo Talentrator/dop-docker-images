@@ -12,6 +12,11 @@
 # Defaults: BOARD=brd2601b (xG24 Dev Kit), OUT_DIR=./build/<board>.
 set -euo pipefail
 
+export HOME="${HOME:-/tmp}"
+export SISDK="${SISDK:-/opt/silabs/sdk}"
+export ARM_GCC_DIR="${ARM_GCC_DIR:-/opt/silabs/gcc}"
+export PATH="$ARM_GCC_DIR/bin:/opt/silabs/java21/jre/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"
+
 board=${SISDK_BOARD:-brd2601b}
 out=""
 while getopts "b:o:h" opt; do

@@ -138,6 +138,25 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=fetch /opt/pico /opt/pico
+RUN printf '%s\n' \
+      "export PICO_SDK_VERSION=${PICO_SDK_VERSION}" \
+      'export PICO_SDK_PATH="${PICO_SDK_PATH:-/opt/pico/pico-sdk}"' \
+      'export PICO_EXAMPLES_PATH="${PICO_EXAMPLES_PATH:-/opt/pico/pico-examples}"' \
+      'export PICO_TOOLCHAIN_PATH="${PICO_TOOLCHAIN_PATH:-/opt/pico/gcc}"' \
+      'export PICO_BOARD="${PICO_BOARD:-pico2}"' \
+      'export PICO_PLATFORM="${PICO_PLATFORM:-rp2350-arm-s}"' \
+      'export picotool_DIR="${picotool_DIR:-/opt/pico/picotool/picotool}"' \
+      'export pioasm_DIR="${pioasm_DIR:-/opt/pico/pioasm/pioasm}"' \
+      'export PATH="/opt/pico/gcc/bin:/opt/pico/picotool/picotool:/usr/local/bin:${PATH:-/usr/bin:/bin}"' \
+      > /etc/profile.d/pico-sdk.sh \
+    && chmod 644 /etc/profile.d/pico-sdk.sh \
+    && printf '%s\n' \
+      '#!/bin/sh' \
+      'set -eu' \
+      '. /etc/profile.d/pico-sdk.sh' \
+      'exec /opt/pico/picotool/picotool/picotool "$@"' \
+      > /usr/local/bin/picotool \
+    && chmod 755 /usr/local/bin/picotool
 COPY scripts/templates/ /opt/pico/templates/
 COPY --chmod=755 scripts/pico-build /usr/local/bin/pico-build
 COPY --chmod=755 scripts/smoke-test.sh /usr/local/bin/pico-smoke-test

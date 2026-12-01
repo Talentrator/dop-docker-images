@@ -124,6 +124,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=fetch /opt/st /opt/st
+RUN printf '%s\n' \
+      'export STM32CUBEH5="${STM32CUBEH5:-/opt/st/STM32CubeH5}"' \
+      "export STM32CUBEH5_VERSION=${STM32CUBEH5_VERSION}" \
+      'export STM32H5_CMAKE="${STM32H5_CMAKE:-/opt/st/cmake}"' \
+      'export ARM_GCC_DIR="${ARM_GCC_DIR:-/opt/st/gcc}"' \
+      'export PATH="/opt/st/gcc/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"' \
+      > /etc/profile.d/stm32cube-h5.sh \
+    && chmod 644 /etc/profile.d/stm32cube-h5.sh
 COPY scripts/cmake/ /opt/st/cmake/
 COPY scripts/templates/ /opt/st/templates/
 COPY --chmod=755 scripts/stm32h5-build /usr/local/bin/stm32h5-build

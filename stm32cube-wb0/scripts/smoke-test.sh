@@ -43,6 +43,12 @@ python3 -m venv "$work/venv"
   && stm32wb0-build -o "$try_out" $P/Examples/UART/UART_Printf > "$work/venv2.log" 2>&1 && [ -f "$try_out/UART_Printf.hex" ] ) \
   && pass+=(venv) || { fail+=(venv); tail -n 30 "$work/venv.log" "$work/venv2.log"; }
 
+echo "==== hello with stripped ENV + login shell"
+( env -i PATH=/usr/bin:/bin /usr/local/bin/stm32wb0-build -o "$work/out-stripped" /opt/st/templates/hello > "$work/stripped.log" 2>&1 \
+  && [ -f "$work/out-stripped/hello.hex" ] \
+  && env -i PATH=/usr/bin:/bin bash -lc 'arm-none-eabi-gcc --version | head -1' >> "$work/stripped.log" 2>&1 ) \
+  && pass+=(stripped_env) || { fail+=(stripped_env); tail -30 "$work/stripped.log"; }
+
 echo
 echo "PASS (${#pass[@]}): ${pass[*]}"
 echo "FAIL (${#fail[@]}): ${fail[*]:-}"

@@ -21,6 +21,14 @@
 # Defaults: OUT_DIR=./build/<board>.
 set -euo pipefail
 
+export HOME="${HOME:-/tmp}"
+export PICO_SDK_PATH="${PICO_SDK_PATH:-/opt/pico/pico-sdk}"
+export PICO_SDK_VERSION="${PICO_SDK_VERSION:-$(sed -n 's/^set(PICO_SDK_VERSION_STRING "\([^"]*\)").*/\1/p' "$PICO_SDK_PATH/pico_sdk_version.cmake" 2>/dev/null || echo unknown)}"
+export PICO_TOOLCHAIN_PATH="${PICO_TOOLCHAIN_PATH:-/opt/pico/gcc}"
+export picotool_DIR="${picotool_DIR:-/opt/pico/picotool/picotool}"
+export pioasm_DIR="${pioasm_DIR:-/opt/pico/pioasm/pioasm}"
+export PATH="$PICO_TOOLCHAIN_PATH/bin:$picotool_DIR:/usr/local/bin:${PATH:-/usr/bin:/bin}"
+
 board=${PICO_BOARD:-pico2}
 out=""
 btype=Release

@@ -96,6 +96,27 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=fetch /opt/arduino /opt/arduino
 
+RUN printf '%s\n' \
+      "export NANO_MATTER_CORE_VERSION=${NANO_MATTER_CORE_VERSION}" \
+      'export NANO_MATTER_FQBN="${NANO_MATTER_FQBN:-SiliconLabs:silabs:nano_matter}"' \
+      'export ARDUINO_DIRECTORIES_DATA="${ARDUINO_DIRECTORIES_DATA:-/opt/arduino/data}"' \
+      'export ARDUINO_DIRECTORIES_USER="${ARDUINO_DIRECTORIES_USER:-/opt/arduino/user}"' \
+      'export ARDUINO_DIRECTORIES_DOWNLOADS="${ARDUINO_DIRECTORIES_DOWNLOADS:-/tmp/arduino-dl}"' \
+      'export ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS="${ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS:-https://siliconlabs.github.io/arduino/package_arduinosilabs_index.json}"' \
+      'export ARDUINO_UPDATER_ENABLE_NOTIFICATION="${ARDUINO_UPDATER_ENABLE_NOTIFICATION:-false}"' \
+      "export ARDUINO_CORE=\"\${ARDUINO_CORE:-/opt/arduino/data/packages/SiliconLabs/hardware/silabs/${NANO_MATTER_CORE_VERSION}}\"" \
+      'export PATH="/opt/arduino/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"' \
+      > /etc/profile.d/arduino-nano-matter.sh \
+    && chmod 644 /etc/profile.d/arduino-nano-matter.sh \
+    && printf '%s\n' \
+      '#!/bin/sh' \
+      'set -eu' \
+      '. /etc/profile.d/arduino-nano-matter.sh' \
+      'export HOME="${HOME:-/tmp}"' \
+      'exec /opt/arduino/bin/arduino-cli "$@"' \
+      > /usr/local/bin/arduino-cli \
+    && chmod 755 /usr/local/bin/arduino-cli
+
 COPY --chmod=755 scripts/nano-matter-build /usr/local/bin/nano-matter-build
 COPY --chmod=755 scripts/smoke-test.sh /usr/local/bin/nano-matter-smoke-test
 

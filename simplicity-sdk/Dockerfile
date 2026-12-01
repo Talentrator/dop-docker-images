@@ -114,8 +114,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=fetch /opt/silabs /opt/silabs
 
+RUN printf '%s\n' \
+      'export SISDK="${SISDK:-/opt/silabs/sdk}"' \
+      "export SISDK_VERSION=${SISDK_VERSION}" \
+      'export ARM_GCC_DIR="${ARM_GCC_DIR:-/opt/silabs/gcc}"' \
+      'export PATH="/opt/silabs/gcc/bin:/opt/silabs/java21/jre/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"' \
+      > /etc/profile.d/simplicity-sdk.sh \
+    && chmod 644 /etc/profile.d/simplicity-sdk.sh
+
 # slc finds slc.jar beside itself ($0), so a wrapper and not a symlink
-RUN printf '#!/bin/sh\nexec /opt/silabs/slc-cli/slc "$@"\n' > /usr/local/bin/slc \
+RUN printf '%s\n' \
+      '#!/bin/sh' \
+      'set -eu' \
+      '. /etc/profile.d/simplicity-sdk.sh' \
+      'export HOME="${HOME:-/tmp}"' \
+      'exec /opt/silabs/slc-cli/slc "$@"' \
+      > /usr/local/bin/slc \
     && chmod 755 /usr/local/bin/slc
 
 COPY --chmod=755 scripts/sisdk-build /usr/local/bin/sisdk-build

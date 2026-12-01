@@ -121,6 +121,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=fetch /opt/st /opt/st
+RUN printf '%s\n' \
+      'export STM32CUBEWB0="${STM32CUBEWB0:-/opt/st/STM32CubeWB0}"' \
+      "export STM32CUBEWB0_VERSION=${STM32CUBEWB0_VERSION}" \
+      'export STM32WB0_CMAKE="${STM32WB0_CMAKE:-/opt/st/cmake}"' \
+      'export ARM_GCC_DIR="${ARM_GCC_DIR:-/opt/st/gcc}"' \
+      'export PATH="/opt/st/gcc/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"' \
+      > /etc/profile.d/stm32cube-wb0.sh \
+    && chmod 644 /etc/profile.d/stm32cube-wb0.sh
 COPY scripts/cmake/ /opt/st/cmake/
 COPY scripts/templates/ /opt/st/templates/
 COPY --chmod=755 scripts/cubeide2cmake.py /opt/st/cmake/cubeide2cmake.py

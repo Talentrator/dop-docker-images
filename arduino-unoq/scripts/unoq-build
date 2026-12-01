@@ -16,6 +16,13 @@
 # Defaults: OUT_DIR=./build/unoq.
 set -euo pipefail
 
+export HOME="${HOME:-/tmp}"
+export ARDUINO_DIRECTORIES_DATA="${ARDUINO_DIRECTORIES_DATA:-/opt/arduino/data}"
+export ARDUINO_DIRECTORIES_USER="${ARDUINO_DIRECTORIES_USER:-/opt/arduino/user}"
+export ARDUINO_DIRECTORIES_DOWNLOADS="${ARDUINO_DIRECTORIES_DOWNLOADS:-/tmp/arduino-dl}"
+export ARDUINO_UPDATER_ENABLE_NOTIFICATION="${ARDUINO_UPDATER_ENABLE_NOTIFICATION:-false}"
+export PATH="/opt/arduino/bin:/usr/local/bin:${PATH:-/usr/bin:/bin}"
+
 fqbn=${UNOQ_FQBN:-arduino:zephyr:unoq}
 out=""
 while getopts "o:h" opt; do

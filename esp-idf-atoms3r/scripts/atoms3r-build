@@ -44,5 +44,16 @@ cp -r "$project/." "$work/$name/"
   if [ -f "$project/sdkconfig.defaults" ]; then cat "$project/sdkconfig.defaults"; fi
 } > "$work/$name/sdkconfig.defaults"
 
+# Self-contained defaults when container ENV is stripped (Daytona/Harbor login or exec shells)
+export HOME="${HOME:-/tmp}"
+export IDF_PATH="${IDF_PATH:-/opt/esp/idf}"
+export IDF_TOOLS_PATH="${IDF_TOOLS_PATH:-/opt/esp/tools}"
+export IDF_PYTHON_ENV_PATH="${IDF_PYTHON_ENV_PATH:-/opt/esp/python}"
+export ESP_ROM_ELF_DIR="${ESP_ROM_ELF_DIR:-/opt/esp/rom-elfs/}"
+export IDF_COMPONENT_MANAGER="${IDF_COMPONENT_MANAGER:-1}"
+export IDF_CCACHE_ENABLE="${IDF_CCACHE_ENABLE:-0}"
+export IDF_TARGET="${IDF_TARGET:-esp32s3}"
+export PATH="/usr/local/bin:${PATH:-/usr/bin:/bin}"
+
 # esp32s3-build copies it again, drops any build/ and sdkconfig, builds, and writes OUT
-esp32s3-build -o "$out" "$work/$name" "$@"
+/usr/local/bin/esp32s3-build -o "$out" "$work/$name" "$@"
