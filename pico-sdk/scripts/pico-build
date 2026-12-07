@@ -73,4 +73,12 @@ for u in "${uf2s[@]}"; do
   [ -f "$d/$t.elf.map" ] && cp "$d/$t.elf.map" "$out/$t.map"
   arm-none-eabi-size "$out/$t.elf" | tail -1
 done
+# The bench's own firmware check (firmware-scan, the same code): it never flashes an image that could
+# lock the board for good, so a build it would refuse fails here, with its reason, instead of at grading.
+# Its rule is about the RP2350's OTP fuses, so RP2040 builds are not checked.
+if grep -q rp2350 "$work/configure.log"; then
+  firmware-scan rp2350 "$out"/*.uf2 \
+    || { for u in "${uf2s[@]}"; do t=$(basename "$u" .uf2); rm -f "$out/$t".{uf2,bin,hex}; done
+         echo "pico-build: the bench would refuse to flash this (above), so nothing was kept" >&2; exit 1; }
+fi
 ls -l "$out"

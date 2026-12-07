@@ -89,6 +89,10 @@ BLE stack or FreeRTOS when its sources include them.
 `/opt/st/templates/hello` is a minimal project: `printf` over the ST-LINK virtual COM port and a
 blinking LED, at 64 MHz.
 
+## Firmware the bench refuses
+
+There is no spare board on the bench, so it never flashes an image that could lock the chip for good. `stm32wb0-build` runs the same check on what it builds (`firmware-scan stm32wb0 FILE...`, a copy of `firmware_scan.py` from the dop-boards repo) and fails, keeping no image, when it finds read-out protection (`HAL_FLASHEx_Protection_Config`, the `FLASH_DATAKEY2` / `FLASH_DATAKEY3` keys). The message says what was found, so a build that would be refused at grading fails here instead.
+
 ## The NUCLEO-WB09KE
 
 | | |

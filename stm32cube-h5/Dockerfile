@@ -127,6 +127,8 @@ COPY --from=fetch /opt/st /opt/st
 COPY scripts/cmake/ /opt/st/cmake/
 COPY scripts/templates/ /opt/st/templates/
 COPY --chmod=755 scripts/stm32h5-build /usr/local/bin/stm32h5-build
+COPY scripts/firmware_scan.py /usr/local/lib/firmware-scan/firmware_scan.py
+COPY --chmod=755 scripts/firmware-scan /usr/local/bin/firmware-scan
 COPY --chmod=755 scripts/smoke-test.sh /usr/local/bin/stm32h5-smoke-test
 
 LABEL org.opencontainers.image.title="stm32cube-h5" \

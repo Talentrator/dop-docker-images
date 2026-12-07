@@ -48,6 +48,10 @@ On the board, `Serial` is USART0 (PC4/PC5), which the on-board SAMD11 passes to 
 The RGB LED is `LEDR`, `LEDG`, `LEDB` (also `LED_BUILTIN`, `LED_BUILTIN_1`, `LED_BUILTIN_2`), lit when
 the pin is `LOW` (`LED_BUILTIN_ACTIVE`).
 
+## Firmware the bench refuses
+
+There is no spare board on the bench, so it never flashes an image that could lock the chip for good. `nano-matter-build` runs the same check on what it builds (`firmware-scan efr32 FILE...`, a copy of `firmware_scan.py` from the dop-boards repo) and fails, keeping no image, when it finds the Secure Engine commands that disable device erase, program its OTP (secure boot, tamper) or write an immutable key (`sl_se_disable_device_erase`, `sl_se_init_otp`, `sl_se_init_otp_key`, ...). The message says what was found, so a build that would be refused at grading fails here instead.
+
 ## Smoke test
 
 ```bash

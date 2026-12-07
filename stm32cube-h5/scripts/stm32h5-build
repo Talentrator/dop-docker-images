@@ -83,5 +83,10 @@ for elf in "${elfs[@]}"; do
     [ -f "$f" ] && cp "$f" "$out/"
   done
 done
+hexes=(); for elf in "${elfs[@]}"; do hexes+=("$out/$(basename "${elf%.elf}").hex"); done
+# The bench's own firmware check (firmware-scan, the same code): it never flashes an image that could
+# lock the board for good, so a build it would refuse fails here, with its reason, instead of at grading.
+firmware-scan stm32 "${hexes[@]}" \
+  || { rm -f "${hexes[@]}" "${hexes[@]/%.hex/.bin}"; echo "stm32h5-build: the bench would refuse to flash this (above), so nothing was kept" >&2; exit 1; }
 echo "==> $out"
 ls -l "$out"

@@ -43,6 +43,10 @@ python3 -m venv "$work/venv"
   && stm32wb0-build -o "$try_out" $P/Examples/UART/UART_Printf > "$work/venv2.log" 2>&1 && [ -f "$try_out/UART_Printf.hex" ] ) \
   && pass+=(venv) || { fail+=(venv); tail -n 30 "$work/venv.log" "$work/venv2.log"; }
 
+# firmware-scan, the bench's firmware check: an image holding a stm32wb0 lock constant is refused
+python3 -c 'import struct, sys; open(sys.argv[1], "wb").write(bytes(64) + struct.pack("<I", 0xC7EF584D) + bytes(64))' "$work/locks.bin"
+if firmware-scan stm32wb0 "$work/locks.bin" 2>/dev/null; then fail+=(firmware_scan_refuses); else pass+=(firmware_scan_refuses); fi
+
 echo
 echo "PASS (${#pass[@]}): ${pass[*]}"
 echo "FAIL (${#fail[@]}): ${fail[*]:-}"

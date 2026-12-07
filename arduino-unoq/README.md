@@ -50,6 +50,10 @@ chip; the `.hex` carries both, so a blank chip runs it. Board options go in the 
 On the board, `Monitor` (and `Serial`) output goes over the MCU's UART to the Linux side's `arduino-router`,
 which passes it to the board's USB serial port.
 
+## Firmware the bench refuses
+
+There is no spare board on the bench, so it never flashes an image that could lock the chip for good. `unoq-build` runs the same check on what it builds (`firmware-scan stm32 FILE...`, a copy of `firmware_scan.py` from the dop-boards repo) and fails, keeping no image, when it finds the STM32U585's option-byte keys (`FLASH_OPTKEY1` / `FLASH_OPTKEY2`, `HAL_FLASH_OB_Unlock`): read-out protection, TrustZone and the like. The message says what was found, so a build that would be refused at grading fails here instead.
+
 ## Smoke test
 
 ```bash

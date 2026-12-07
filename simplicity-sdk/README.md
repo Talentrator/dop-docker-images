@@ -77,6 +77,10 @@ To run slc yourself: `PATH=/opt/silabs/python/bin:$PATH slc generate ... --tt --
 and build with `NINJA_EXE_PATH=$(command -v ninja) POST_BUILD_EXE=$(command -v true) cmake --workflow --preset project`
 in the generated `cmake_gcc/`. The SDK's own `ninja` is x86_64 only, and its post-build step wants Commander.
 
+## Firmware the bench refuses
+
+There is no spare board on the bench, so it never flashes an image that could lock the chip for good. `sisdk-build` runs the same check on what it builds (`firmware-scan efr32 FILE...`, a copy of `firmware_scan.py` from the dop-boards repo) and fails, keeping no image, when it finds the Secure Engine commands that disable device erase, program its OTP (secure boot, tamper) or write an immutable key (`sl_se_disable_device_erase`, `sl_se_init_otp`, `sl_se_init_otp_key`, ...). The message says what was found, so a build that would be refused at grading fails here instead.
+
 ## Prebuilt image
 
 Built, smoke-tested on amd64 and arm64, and published by

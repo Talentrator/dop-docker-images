@@ -1,0 +1,247 @@
+"""Refuse firmware that could lock a bench board for good, before it is flashed.
+
+A board program calls this first thing in `flash()`, on the exact bytes it was handed:
+
+    firmware_scan.check(firmware, name, "stm32", error=bench.BenchError)
+
+The image is decoded to the bytes it would write (Intel HEX, Motorola S-record, ELF, UF2,
+or a raw binary), and searched for the constants a program needs to reach a chip's
+irreversible security features: the key that unlocks a STM32's option bytes, the EFR32
+Secure Engine commands that disable device erase or program its OTP, the RP2350 boot ROM's
+OTP access. Each is looked for both as a 32-bit word in a literal pool and as a Thumb-2
+MOVW/MOVT pair, the two ways a Cortex-M compiler loads a constant. A hit refuses the flash
+with `error`, so nothing reaches the board.
+
+This catches firmware that uses these features through the SDK or its register names, which
+is how they get used by mistake. Firmware written to hide them (keys computed at run time)
+would get through. The constants come from the SDK headers in the boards' toolchain images.
+"""
+
+from __future__ import annotations
+
+import os
+import struct
+from array import array
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class Rule:
+    what: str                               # what the firmware would be able to do, for the message
+    all_of: tuple[int, ...] = ()            # 32-bit constants that must all be present
+    any_of: tuple[int, ...] = ()            # 32-bit constants, any one of which is enough
+    any16: tuple[int, ...] = field(default=())  # 16-bit constants (MOVW, or a word holding only it)
+    # words that mark an occurrence as the SDK's own harmless use when one is this close to it
+    benign_near: tuple[int, ...] = field(default=())
+    near: int = 16                          # bytes: the same literal pool
+
+
+RULES: dict[str, list[Rule]] = {
+    # STM32H5 / U5 HAL: FLASH_OPT_KEY1/2 (H5), FLASH_OPTKEY1/2 (U5), both written to OPTKEYR to
+    # unlock the option bytes: read-out protection, product state, write protection. Either key
+    # is enough: GCC stores KEY1 and makes KEY2 as KEY1 + 0x44444444 (seen in HAL_FLASH_OB_Unlock).
+    # Every STM32H5 image unlocks them once in CMSIS SystemInit (system_stm32h5xx.c), only to finish
+    # an option-byte change a reset interrupted. That use shares SystemInit's literal pool with the
+    # PLLxDIVR reset value 0x01010280 and the RCC_CR mask 0xFAE2EAFB, 8 bytes away at -Os and -Og;
+    # an unlock anywhere else has its own pool, without them.
+    "stm32": [
+        Rule("unlocks the STM32 option bytes (FLASH_OPTKEY1 / FLASH_OPTKEY2), which set read-out "
+             "protection and the product state, and can lock the chip for good",
+             any_of=(0x08192A3B, 0x4C5D6E7F), benign_near=(0x01010280, 0xFAE2EAFB)),
+    ],
+    # STM32WB0 HAL (stm32wb0x_hal_flash.h): HAL_FLASHEx_Protection_Config sets read-out protection
+    # with the KEYWRITE command, after loading FLASH_DATAKEY2/3 into FLASH->DATA2/3 for every level.
+    # (FLASH_KEY1/2, 0xAAAAAAAA and 0xABACABAD, are too common to look for.) OTP writes are not
+    # caught: their command is the single byte FLASH_CMD_OTPWRITE.
+    "stm32wb0": [
+        Rule("sets the STM32WB0's read-out protection (FLASH_DATAKEY2 / FLASH_DATAKEY3 with the KEYWRITE "
+             "command), which can lock debug access to the chip", any_of=(0xC7EF584D, 0xB3A21096)),
+    ],
+    # Silicon Labs SE Manager (sli_se_manager_internal.h): the Secure Engine commands that can't
+    # be undone. A debug lock alone is left alone: the self-test recovers it with a DCI erase,
+    # unless device erase has been disabled, which is the first rule here.
+    "efr32": [
+        Rule("disables the Secure Engine's device erase (SLI_SE_COMMAND_DEVICE_ERASE_DISABLE), "
+             "after which a debug-locked chip can never be recovered",
+             any_of=(0x43100000,)),
+        Rule("programs the Secure Engine's OTP: secure boot and tamper settings "
+             "(SLI_SE_COMMAND_INIT_OTP)", any_of=(0xFF000001,)),
+        Rule("writes an immutable key into the Secure Engine's OTP "
+             "(SLI_SE_COMMAND_INIT_PUBKEY / INIT_PUBKEY_SIGNATURE / INIT_AES_128_KEY)",
+             any_of=(0xFF070001, 0xFF090001, 0xFF0B0001)),
+    ],
+    # pico-sdk bootrom_constants.h: ROM_FUNC_OTP_ACCESS = ROM_TABLE_CODE('O', 'A'), the boot ROM
+    # function that writes OTP: secure boot, debug disable, USB boot disable are all OTP fuses.
+    "rp2350": [
+        Rule("calls the boot ROM's OTP access (ROM_FUNC_OTP_ACCESS, rom_func_otp_access), which "
+             "can burn OTP fuses that turn on secure boot or turn off debug or USB boot for good",
+             any16=(0x414F,)),
+    ],
+}
+
+
+# -- decoding ----------------------------------------------------------------------------------
+
+def segments(firmware: bytes, name: str = "") -> list[tuple[int, bytes]]:
+    """The (address, bytes) the image would write, whatever its format."""
+    if firmware[:4] == b"\x7fELF":
+        return _elf(firmware)
+    if len(firmware) >= 512 and firmware[:8] == b"UF2\n\x57\x51\x5d\x9e":
+        return _uf2(firmware)
+    head = firmware[:64].lstrip()
+    if head[:1] == b":":
+        return _ihex(firmware)
+    if head[:1] == b"S" and head[1:2] in b"0123456789":
+        return _srec(firmware)
+    return [(0, firmware)]
+
+
+def _merge(chunks: list[tuple[int, bytes]]) -> list[tuple[int, bytes]]:
+    out: list[tuple[int, bytearray]] = []
+    for addr, data in sorted(chunks):
+        if out and out[-1][0] + len(out[-1][1]) == addr:
+            out[-1][1].extend(data)
+        else:
+            out.append((addr, bytearray(data)))
+    return [(a, bytes(d)) for a, d in out]
+
+
+def _ihex(firmware: bytes) -> list[tuple[int, bytes]]:
+    base, chunks = 0, []
+    for line in firmware.decode("ascii", errors="replace").splitlines():
+        line = line.strip()
+        if not line.startswith(":"):
+            continue
+        try:
+            rec = bytes.fromhex(line[1:])
+        except ValueError:
+            continue
+        if len(rec) < 5:
+            continue
+        n, off, kind, data = rec[0], (rec[1] << 8) | rec[2], rec[3], rec[4:4 + rec[0]]
+        if kind == 0x00:
+            chunks.append((base + off, data[:n]))
+        elif kind == 0x02 and len(data) >= 2:
+            base = ((data[0] << 8) | data[1]) << 4
+        elif kind == 0x04 and len(data) >= 2:
+            base = ((data[0] << 8) | data[1]) << 16
+        elif kind == 0x01:
+            break
+    return _merge(chunks)
+
+
+def _srec(firmware: bytes) -> list[tuple[int, bytes]]:
+    chunks = []
+    for line in firmware.decode("ascii", errors="replace").splitlines():
+        line = line.strip()
+        if len(line) < 4 or line[0] != "S" or line[1] not in "123":
+            continue
+        try:
+            rec = bytes.fromhex(line[2:])
+        except ValueError:
+            continue
+        alen = {"1": 2, "2": 3, "3": 4}[line[1]]
+        addr = int.from_bytes(rec[1:1 + alen], "big")
+        chunks.append((addr, rec[1 + alen:rec[0]]))        # count covers address, data, checksum
+    return _merge(chunks)
+
+
+def _elf(firmware: bytes) -> list[tuple[int, bytes]]:
+    if firmware[4] != 1 or firmware[5] != 1:                # 32-bit, little-endian: every board here
+        return [(0, firmware)]
+    phoff, = struct.unpack_from("<I", firmware, 28)
+    phentsize, phnum = struct.unpack_from("<HH", firmware, 42)
+    chunks = []
+    for i in range(phnum):
+        p_type, p_offset, _vaddr, p_paddr, p_filesz = struct.unpack_from("<5I", firmware, phoff + i * phentsize)
+        if p_type == 1 and p_filesz:                        # PT_LOAD: written at its load address
+            chunks.append((p_paddr, firmware[p_offset:p_offset + p_filesz]))
+    return _merge(chunks) or [(0, firmware)]
+
+
+def _uf2(firmware: bytes) -> list[tuple[int, bytes]]:
+    chunks = []
+    for off in range(0, len(firmware) - 511, 512):
+        m0, m1, flags, addr, size = struct.unpack_from("<5I", firmware, off)
+        if m0 != 0x0A324655 or m1 != 0x9E5D5157 or flags & 0x1 or size > 476:   # bad block, or "not main flash"
+            continue
+        chunks.append((addr, firmware[off + 32:off + 32 + size]))
+    return _merge(chunks)
+
+
+# -- searching ---------------------------------------------------------------------------------
+
+def _constants(addr: int, data: bytes, wanted32: set[int], wanted16: set[int]) -> dict[int, list[int]]:
+    """Where the code loads each wanted constant: every address it is found at."""
+    found: dict[int, list[int]] = {}
+    # literal-pool words, 4-byte aligned in memory
+    start = (-addr) % 4
+    words = array("I")
+    words.frombytes(data[start:start + (len(data) - start) // 4 * 4])
+    for i, w in enumerate(words):
+        if w in wanted32 or w in wanted16:
+            found.setdefault(w, []).append(addr + start + 4 * i)
+    # Thumb-2 MOVW/MOVT (T3/T1): imm16 = imm4:i:imm3:imm8, halfword aligned
+    start = addr % 2
+    hw = array("H")
+    hw.frombytes(data[start:start + (len(data) - start) // 2 * 2])
+    movw: dict[int, tuple[int, int]] = {}                   # register -> (imm16, halfword index)
+    for i in range(len(hw) - 1):
+        a = hw[i]
+        op = a & 0xFBF0
+        if op != 0xF240 and op != 0xF2C0:
+            continue
+        b = hw[i + 1]
+        if b & 0x8000:
+            continue
+        imm = ((a & 0x000F) << 12) | ((a & 0x0400) << 1) | ((b & 0x7000) >> 4) | (b & 0x00FF)
+        rd = (b >> 8) & 0xF
+        where = addr + start + 2 * i
+        if op == 0xF240:                                    # MOVW rd, #imm
+            movw[rd] = (imm, i)
+            if imm in wanted16:
+                found.setdefault(imm, []).append(where)
+        else:                                               # MOVT rd, #imm, after its MOVW
+            lo = movw.get(rd)
+            if lo and i - lo[1] <= 16:
+                v = (imm << 16) | lo[0]
+                if v in wanted32:
+                    found.setdefault(v, []).append(where)
+    return found
+
+
+def findings(firmware: bytes, name: str, family: str) -> list[str]:
+    """What the image would be able to do that can't be undone, one line each; empty if nothing."""
+    rules = RULES[family]
+    wanted32 = {c for r in rules for c in r.all_of + r.any_of + r.benign_near}
+    wanted16 = {c for r in rules for c in r.any16}
+    seen: dict[int, list[int]] = {}
+    for addr, data in segments(firmware, name):
+        for c, where in _constants(addr, data, wanted32, wanted16).items():
+            seen.setdefault(c, []).extend(where)
+    out = []
+    for r in rules:
+        marks = [m for b in r.benign_near for m in seen.get(b, [])]
+        found = {c: w[0] for c, ws in seen.items()
+                 if (w := [x for x in ws if not any(abs(x - m) <= r.near for m in marks)])}
+        if r.all_of and all(c in found for c in r.all_of):
+            hits = r.all_of
+        else:
+            hits = tuple(c for c in r.any_of + r.any16 if c in found)
+            if not hits:
+                continue
+        where = ", ".join(f"{c:#010x} at {found[c]:#x}" for c in hits)
+        out.append(f"it {r.what} ({where})")
+    return out
+
+
+def check(firmware: bytes, name: str, family: str, error: type[Exception] = ValueError) -> None:
+    """Raise `error` if the image could lock the board for good; do nothing otherwise."""
+    if family not in RULES:
+        raise KeyError(f"no firmware rules for {family!r}: one of {', '.join(RULES)}")
+    if os.environ.get("DOP_BENCH_SKIP_FIRMWARE_SCAN") == "1":
+        return
+    hits = findings(firmware, name, family)
+    if hits:
+        raise error(f"refused to flash {name}: " + "; ".join(hits) + ". The bench has no spare board, "
+                    "so firmware that can do this is never flashed. If the task needs it, it can't run on the bench.")

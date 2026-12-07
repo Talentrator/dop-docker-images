@@ -90,4 +90,8 @@ body.append(":00000001FF")
 open(dst, "w").write("\n".join(body) + "\n")
 print(f"==> {dst}: loader + {len(data)} byte sketch at {addr:#x}")
 PY
+# The bench's own firmware check (firmware-scan, the same code): it never flashes an image that could
+# lock the board for good, so a build it would refuse fails here, with its reason, instead of at grading.
+firmware-scan stm32 "$out/$name.hex" \
+  || { rm -f "$out/$name".{hex,sketch.bin}; echo "unoq-build: the bench would refuse to flash this (above), so nothing was kept" >&2; exit 1; }
 ls -l "$out"

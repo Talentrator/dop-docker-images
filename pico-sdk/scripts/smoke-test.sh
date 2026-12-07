@@ -57,6 +57,10 @@ python3 -m venv "$work/venv"
   && [ -s "$work/out-venv/hello.uf2" ] ) \
   && pass+=(hello_venv) || { fail+=(hello_venv); tail -30 "$work/venv.log"; }
 
+# firmware-scan, the bench's firmware check: an image holding a rp2350 lock constant is refused
+python3 -c 'import struct, sys; open(sys.argv[1], "wb").write(bytes(64) + struct.pack("<I", 0x0000414F) + bytes(64))' "$work/locks.bin"
+if firmware-scan rp2350 "$work/locks.bin" 2>/dev/null; then fail+=(firmware_scan_refuses); else pass+=(firmware_scan_refuses); fi
+
 echo
 echo "PASS (${#pass[@]}): ${pass[*]}"
 echo "FAIL (${#fail[@]}): ${fail[*]:-}"

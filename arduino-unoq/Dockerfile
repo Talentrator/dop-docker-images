@@ -93,6 +93,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=fetch /opt/arduino /opt/arduino
 
 COPY --chmod=755 scripts/unoq-build /usr/local/bin/unoq-build
+COPY scripts/firmware_scan.py /usr/local/lib/firmware-scan/firmware_scan.py
+COPY --chmod=755 scripts/firmware-scan /usr/local/bin/firmware-scan
 COPY --chmod=755 scripts/smoke-test.sh /usr/local/bin/unoq-smoke-test
 
 LABEL org.opencontainers.image.title="arduino-unoq" \

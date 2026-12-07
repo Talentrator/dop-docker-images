@@ -29,6 +29,10 @@ build bootloader "$SISDK/bluetooth_le_app/bootloader/bootloader-apploader.slcp"
 python3 -m venv "$OUT/venv"
 PATH="$OUT/venv/bin:$PATH" build iostream_in_venv "$SISDK/platform_sample_app/app/common/example/iostream_usart_baremetal/iostream_usart_baremetal.slcp"
 
+# firmware-scan, the bench's firmware check: an image holding a efr32 lock constant is refused
+python3 -c 'import struct, sys; open(sys.argv[1], "wb").write(bytes(64) + struct.pack("<I", 0x43100000) + bytes(64))' "$OUT/locks.bin"
+if firmware-scan efr32 "$OUT/locks.bin" 2>/dev/null; then fail+=(firmware_scan_refuses); else pass+=(firmware_scan_refuses); fi
+
 echo
 echo "PASS (${#pass[@]}): ${pass[*]}"
 echo "FAIL (${#fail[@]}): ${fail[*]}"

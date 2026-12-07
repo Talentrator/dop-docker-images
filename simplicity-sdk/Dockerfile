@@ -119,6 +119,8 @@ RUN printf '#!/bin/sh\nexec /opt/silabs/slc-cli/slc "$@"\n' > /usr/local/bin/slc
     && chmod 755 /usr/local/bin/slc
 
 COPY --chmod=755 scripts/sisdk-build /usr/local/bin/sisdk-build
+COPY scripts/firmware_scan.py /usr/local/lib/firmware-scan/firmware_scan.py
+COPY --chmod=755 scripts/firmware-scan /usr/local/bin/firmware-scan
 COPY --chmod=755 scripts/smoke-test.sh /usr/local/bin/sisdk-smoke-test
 
 LABEL org.opencontainers.image.title="simplicity-sdk" \
