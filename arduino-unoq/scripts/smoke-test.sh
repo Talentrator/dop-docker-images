@@ -53,6 +53,10 @@ build scroll "$OUT/src/scroll"
 python3 -m venv "$OUT/venv"
 PATH="$OUT/venv/bin:$PATH" build scroll_in_venv "$OUT/src/scroll"
 
+# firmware-scan, the bench's firmware check: an image holding a stm32 lock constant is refused
+python3 -c 'import struct, sys; open(sys.argv[1], "wb").write(bytes(64) + struct.pack("<I", 0x08192A3B) + bytes(64))' "$OUT/locks.bin"
+if firmware-scan stm32 "$OUT/locks.bin" 2>/dev/null; then fail+=(firmware_scan_refuses); else pass+=(firmware_scan_refuses); fi
+
 echo
 echo "PASS (${#pass[@]}): ${pass[*]}"
 echo "FAIL (${#fail[@]}): ${fail[*]}"

@@ -64,5 +64,9 @@ cp "$work/out/$name.ino.hex" "$out/$name.sketch.hex"
 for ext in elf map; do
   [ -f "$work/out/$name.ino.$ext" ] && cp "$work/out/$name.ino.$ext" "$out/$name.$ext"
 done
+# The bench's own firmware check (firmware-scan, the same code): it never flashes an image that could
+# lock the board for good, so a build it would refuse fails here, with its reason, instead of at grading.
+firmware-scan efr32 "$out/$name.hex" \
+  || { rm -f "$out/$name".{hex,sketch.hex}; echo "nano-matter-build: the bench would refuse to flash this (above), so nothing was kept" >&2; exit 1; }
 echo "==> $out/$name.hex: bootloader + sketch"
 ls -l "$out"

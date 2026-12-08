@@ -56,6 +56,10 @@ Every build gets `PICO_ENTER_USB_BOOT_ON_EXIT=1`: returning from `main()`, `exit
 reboots the chip into its USB bootloader instead of halting, so a board on a bench that has no debug
 probe can always be flashed again.
 
+## Firmware the bench refuses
+
+There is no spare board on the bench, so it never flashes an image that could lock the chip for good. `pico-build` runs the same check on what it builds (`firmware-scan rp2350 FILE...`, a copy of `firmware_scan.py` from the dop-boards repo) and fails, keeping no image, when it finds the boot ROM's OTP access (`rom_func_otp_access`): the fuses for secure boot, debug and USB boot. RP2040 builds aren't checked. The message says what was found, so a build that would be refused at grading fails here instead.
+
 ## The template
 
 `/opt/pico/templates/hello` prints `hello world` on the USB console, blinks the LED for 10 s (on/off

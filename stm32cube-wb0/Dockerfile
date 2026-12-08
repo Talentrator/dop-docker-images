@@ -125,6 +125,8 @@ COPY scripts/cmake/ /opt/st/cmake/
 COPY scripts/templates/ /opt/st/templates/
 COPY --chmod=755 scripts/cubeide2cmake.py /opt/st/cmake/cubeide2cmake.py
 COPY --chmod=755 scripts/stm32wb0-build /usr/local/bin/stm32wb0-build
+COPY scripts/firmware_scan.py /usr/local/lib/firmware-scan/firmware_scan.py
+COPY --chmod=755 scripts/firmware-scan /usr/local/bin/firmware-scan
 COPY --chmod=755 scripts/smoke-test.sh /usr/local/bin/stm32wb0-smoke-test
 
 LABEL org.opencontainers.image.title="stm32cube-wb0" \

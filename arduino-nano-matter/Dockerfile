@@ -97,6 +97,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=fetch /opt/arduino /opt/arduino
 
 COPY --chmod=755 scripts/nano-matter-build /usr/local/bin/nano-matter-build
+COPY scripts/firmware_scan.py /usr/local/lib/firmware-scan/firmware_scan.py
+COPY --chmod=755 scripts/firmware-scan /usr/local/bin/firmware-scan
 COPY --chmod=755 scripts/smoke-test.sh /usr/local/bin/nano-matter-smoke-test
 
 LABEL org.opencontainers.image.title="arduino-nano-matter" \

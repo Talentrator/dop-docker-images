@@ -63,5 +63,10 @@ for ext in out hex s37 bin map; do
   f="${built%.out}.$ext"
   [ -f "$f" ] && cp "$f" "$out/"
 done
+img="$out/$(basename "${built%.out}")"
+# The bench's own firmware check (firmware-scan, the same code): it never flashes an image that could
+# lock the board for good, so a build it would refuse fails here, with its reason, instead of at grading.
+firmware-scan efr32 "$img.hex" \
+  || { rm -f "$img".{hex,s37,bin}; echo "sisdk-build: the bench would refuse to flash this (above), so nothing was kept" >&2; exit 1; }
 echo "==> $out"
 arm-none-eabi-size "$out/$(basename "$built")"

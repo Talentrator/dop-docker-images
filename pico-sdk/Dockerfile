@@ -140,6 +140,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=fetch /opt/pico /opt/pico
 COPY scripts/templates/ /opt/pico/templates/
 COPY --chmod=755 scripts/pico-build /usr/local/bin/pico-build
+COPY scripts/firmware_scan.py /usr/local/lib/firmware-scan/firmware_scan.py
+COPY --chmod=755 scripts/firmware-scan /usr/local/bin/firmware-scan
 COPY --chmod=755 scripts/smoke-test.sh /usr/local/bin/pico-smoke-test
 
 RUN set -eux; \

@@ -74,6 +74,10 @@ stm32h5-build /workdir/app                     # -> /workdir/build/GPIO_IOToggle
 `/opt/st/templates/hello` is a minimal project: `printf` over the ST-LINK virtual COM port and a
 blinking LED.
 
+## Firmware the bench refuses
+
+There is no spare board on the bench, so it never flashes an image that could lock the chip for good. `stm32h5-build` runs the same check on what it builds (`firmware-scan stm32 FILE...`, a copy of `firmware_scan.py` from the dop-boards repo) and fails, keeping no image, when it finds the option-byte keys (`FLASH_OPT_KEY1` / `FLASH_OPT_KEY2`, `HAL_FLASH_OB_Unlock`): read-out protection and the product state. The unlock in CMSIS `SystemInit`, which only finishes an interrupted option-byte change, is allowed. The message says what was found, so a build that would be refused at grading fails here instead.
+
 ## The NUCLEO-H503RB
 
 | | |
