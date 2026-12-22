@@ -1,0 +1,33 @@
+# The msdk-max78002 image: msdk-max78002/ in this repo, published as ghcr.io/<owner>/<repo>/msdk-max78002.
+name: msdk-max78002
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - msdk-max78002/**
+      - .github/workflows/msdk-max78002.yml
+      - .github/workflows/image.yml
+  pull_request:
+    paths:
+      - msdk-max78002/**
+      - .github/workflows/msdk-max78002.yml
+      - .github/workflows/image.yml
+  workflow_dispatch:
+
+concurrency:
+  group: msdk-max78002-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    uses: ./.github/workflows/image.yml
+    with:
+      image: msdk-max78002
+      version_arg: MSDK_VERSION
+      smoke_test: max78002-smoke-test
+      description: Analog Devices MSDK 2024_10 for the MAX78002 EV Kit (Cortex-M4F + RISC-V) + Arm GNU Toolchain 14.3.Rel1 + xPack RISC-V GCC 12.2.0-3

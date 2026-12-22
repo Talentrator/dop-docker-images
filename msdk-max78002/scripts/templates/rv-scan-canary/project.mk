@@ -1,0 +1,4 @@
+TARGET      = MAX78002
+BOARD       = EvKit_V1
+MXC_OPTIMIZE_CFLAGS = -Og
+MFLOAT_ABI  = hard

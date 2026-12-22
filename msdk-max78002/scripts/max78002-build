@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# max78002-build: build an MSDK project for the MAX78002 EV Kit (MAX78002, BOARD=EvKit_V1).
+#
+#   max78002-build [-o OUT_DIR] [-r RISCV_APP] [-n NAME] PROJECT [make args...]
+#
+# PROJECT is a folder laid out like an MSDK example: sources, and optionally a
+# project.mk. Its Makefile is supplied from the SDK if it has none, so a project
+# never carries a stale copy of the one the MSDK marks "don't edit this file".
+#
+# Dual core: if PROJECT has a riscv/ subfolder, or -r names one, that folder is
+# built for the RISC-V core and linked into the same .elf (RISCV_LOAD=1), which
+# is how the MSDK ships dual-core applications. The result is still one image.
+#
+# NAME defaults to the project folder's name; OUT_DIR defaults to ./build.
+# Outputs NAME.elf, .hex, .bin and .map, then runs the bench's firmware check on
+# the .elf and keeps nothing if the bench would refuse to flash it.
+set -euo pipefail
+
+out=build; riscv=; name=
+while getopts ":o:r:n:h" opt; do
+  case $opt in
+    o) out=$OPTARG ;;
+    r) riscv=$OPTARG ;;
+    n) name=$OPTARG ;;
+    h) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "max78002-build: unknown option -$OPTARG" >&2; exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+[ $# -ge 1 ] || { echo "usage: max78002-build [-o OUT_DIR] [-r RISCV_APP] [-n NAME] PROJECT" >&2; exit 2; }
+
+project=$(cd "$1" 2>/dev/null && pwd) || { echo "max78002-build: $1 is not a folder" >&2; exit 2; }
+shift
+: "${name:=$(basename "$project")}"
+name=$(printf '%s' "$name" | tr -c 'A-Za-z0-9_.-' '_')
+out=$(mkdir -p "$out" && cd "$out" && pwd)
+
+work=$(mktemp -d /tmp/max78002-XXXXXX)
+trap 'rm -rf "$work"' EXIT
+cp -r "$project/." "$work/app/" 2>/dev/null || { mkdir -p "$work/app"; cp -r "$project/." "$work/app/"; }
+rm -rf "$work/app/build"
+
+# The MSDK's per-project Makefile is generic and version-matched to the SDK, and is
+# marked "Don't edit this file!" - so always use the SDK's, never a copy in the project.
+cp "$MAXIM_PATH/Examples/MAX78002/Hello_World/Makefile" "$work/app/Makefile"
+
+# The build settings go into the copy's project.mk, NOT onto make's command line. A
+# command-line assignment is passed to every sub-make through MAKEFLAGS, and the MSDK
+# builds its libraries in sub-makes: RISCV_LOAD=1 given there makes the PeriphDriver
+# library's own sub-make try to build the RISC-V app too, from inside the library build
+# (it then fails in board.h on MXC_SPI0). A project.mk variable stays in this build only,
+# which is also how the MSDK's own RV_ARM_Loader example sets them.
+touch "$work/app/project.mk"
+{ echo
+  echo "# --- set by max78002-build ---"
+  echo "TARGET = MAX78002"
+  echo "BOARD = EvKit_V1"
+  echo "PROJECT = $name"
+} >> "$work/app/project.mk"
+
+[ -z "$riscv" ] && [ -d "$project/riscv" ] && riscv="$project/riscv"
+if [ -n "$riscv" ]; then
+  riscv=$(cd "$riscv" && pwd)
+  rm -rf "$work/app/riscv"                # copied in with the project; it is built from rvapp/
+  cp -r "$riscv" "$work/rvapp"
+  rm -rf "$work/rvapp/build"
+  cp "$MAXIM_PATH/Examples/MAX78002/Hello_World/Makefile" "$work/rvapp/Makefile"
+  { echo "RISCV_LOAD = 1"; echo "RISCV_APP = $work/rvapp"; } >> "$work/app/project.mk"
+  echo "==> $name for MAX78002 / EvKit_V1, with $(basename "$riscv")/ on the RISC-V core"
+else
+  echo "==> $name for MAX78002 / EvKit_V1 (Arm Cortex-M4F only)"
+fi
+
+make -C "$work/app" -r -j"$(nproc)" --no-print-directory "$@"
+
+elf="$work/app/build/$name.elf"
+[ -f "$elf" ] || { echo "max78002-build: the build made no build/$name.elf" >&2; ls -R "$work/app/build" >&2; exit 1; }
+
+# .hex and .bin are not always made by the MSDK's rules; derive whatever is missing.
+[ -f "${elf%.elf}.hex" ] || arm-none-eabi-objcopy -O ihex "$elf" "${elf%.elf}.hex"
+[ -f "${elf%.elf}.bin" ] || arm-none-eabi-objcopy -O binary "$elf" "${elf%.elf}.bin"
+
+rm -f "$out/$name".{elf,hex,bin,map}
+for ext in elf hex bin map; do
+  [ -f "${elf%.elf}.$ext" ] && cp "${elf%.elf}.$ext" "$out/$name.$ext"
+done
+
+# The bench's own firmware check (the same code it runs): it never flashes an image that could
+# leave the board unusable, so a build it would refuse fails here, with its reason, not at grading.
+firmware-scan max7800x "$out/$name.elf" \
+  || { rm -f "$out/$name".{elf,hex,bin,map}
+       echo "max78002-build: the bench would refuse to flash this (above), so nothing was kept" >&2
+       exit 1; }
+
+arm-none-eabi-size "$out/$name.elf"
+echo "==> $out"
+ls -1 "$out"
