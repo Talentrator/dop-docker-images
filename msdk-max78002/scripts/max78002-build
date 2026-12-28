@@ -10,6 +10,7 @@
 # Dual core: if PROJECT has a riscv/ subfolder, or -r names one, that folder is
 # built for the RISC-V core and linked into the same .elf (RISCV_LOAD=1), which
 # is how the MSDK ships dual-core applications. The result is still one image.
+# The Arm code must call MXC_SYS_RISCVRun() to start the RISC-V core.
 #
 # NAME defaults to the project folder's name; OUT_DIR defaults to ./build.
 # Outputs NAME.elf, .hex, .bin and .map, then runs the bench's firmware check on
@@ -65,6 +66,7 @@ if [ -n "$riscv" ]; then
   cp -r "$riscv" "$work/rvapp"
   rm -rf "$work/rvapp/build"
   cp "$MAXIM_PATH/Examples/MAX78002/Hello_World/Makefile" "$work/rvapp/Makefile"
+  touch "$work/rvapp/project.mk"          # optional here too, but the MSDK's Makefile needs the file
   { echo "RISCV_LOAD = 1"; echo "RISCV_APP = $work/rvapp"; } >> "$work/app/project.mk"
   echo "==> $name for MAX78002 / EvKit_V1, with $(basename "$riscv")/ on the RISC-V core"
 else

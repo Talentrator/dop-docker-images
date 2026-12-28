@@ -45,8 +45,12 @@ project never carries a stale copy. Outputs `NAME.elf`, `.hex`, `.bin` and `.map
 
 **Dual core.** If `PROJECT` has a `riscv/` folder (or `-r` names one), it is built for the RISC-V
 core and linked into the same `.elf`: the MSDK's `RISCV_LOAD=1`. The result is still one image, so
-the bench flashes and scans it exactly like an Arm-only one. The startup code loads the RISC-V code
-space and releases that core.
+the bench flashes and scans it exactly like an Arm-only one.
+
+**The Arm code must start the RISC-V core**, with `MXC_SYS_RISCVRun()` (`mxc_sys.h`). The startup code
+does not: without the call the image builds, flashes and runs, and the RISC-V half silently never
+does (measured on the kit, both ways). The `dualcore` template makes the call, and its RISC-V half
+counts in a semaphore mailbox that the Arm half prints, so the console shows both cores running.
 
 ```sh
 max78002-build -o out /opt/msdk-templates/dualcore     # Arm + RISC-V, one .elf
