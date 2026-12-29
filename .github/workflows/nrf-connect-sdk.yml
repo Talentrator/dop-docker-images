@@ -1,0 +1,33 @@
+# The nrf-connect-sdk image: nrf-connect-sdk/ in this repo, published as ghcr.io/<owner>/<repo>/nrf-connect-sdk.
+name: nrf-connect-sdk
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - nrf-connect-sdk/**
+      - .github/workflows/nrf-connect-sdk.yml
+      - .github/workflows/image.yml
+  pull_request:
+    paths:
+      - nrf-connect-sdk/**
+      - .github/workflows/nrf-connect-sdk.yml
+      - .github/workflows/image.yml
+  workflow_dispatch:
+
+concurrency:
+  group: nrf-connect-sdk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    uses: ./.github/workflows/image.yml
+    with:
+      image: nrf-connect-sdk
+      version_arg: NCS_VERSION
+      smoke_test: ncs-smoke-test
+      description: Nordic nRF Connect SDK v3.4.3 + arm-zephyr-eabi GCC (Zephyr SDK 1.0.1) for the nRF52840 DK and nRF9151 DK

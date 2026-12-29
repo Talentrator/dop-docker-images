@@ -1,0 +1,5 @@
+/* The nRF9151 DK's own flash layout keeps the first 64 KB for MCUboot. Without a bootloader
+ * (no sysbuild.conf with SB_CONFIG_BOOTLOADER_MCUBOOT=y), use Nordic's layout that starts
+ * TF-M at address 0: otherwise the chip boots into blank flash and prints nothing. */
+#include <samples/cellular/nrf91_no_bootloader_partitions.dtsi>
+#include <samples/cellular/nrf91_sram_partitions.dtsi>

@@ -1,0 +1,53 @@
+#!/opt/ncs-venv/bin/python3
+"""ncs-check-image nrf52840|nrf9151 FILE.hex: would the bench flash this, and would the chip run it?
+
+The bench refuses firmware that writes outside the chip's flash, that writes its UICR (which holds
+the debug lock) or that can reach the nRF9151's UICR.ERASEPROTECT, since there is no spare kit.
+This makes the same checks (firmware_scan.py is a copy of the bench's own, from the dop-boards
+repo) where the firmware is built. It also refuses an image with nothing at address 0, where
+the chip starts: that one builds and flashes, and leaves a dead board.
+
+Exit status: 0 if the image is fine, 1 if it is refused, 2 for a usage error.
+"""
+import sys
+
+sys.path.insert(0, "/usr/local/lib/firmware-scan")
+import firmware_scan  # noqa: E402
+
+UICR = {"nrf52840": 0x10001000, "nrf9151": 0x00FF8000}
+FLASH_END = 0x00100000      # 1 MB on both
+
+NOT_AT_ZERO = """this image starts at {start:#x}, not 0, so the chip would boot into blank flash and never run.
+The board's flash layout keeps the space below it for MCUboot, which this project doesn't build. Either
+  - build without a bootloader: add the boards/nrf9151dk_nrf9151_ns.overlay and .conf of
+    /opt/ncs-templates/hello (Nordic's no-bootloader layout, with TF-M's minimal profile); or
+  - add MCUboot: a sysbuild.conf with SB_CONFIG_BOOTLOADER_MCUBOOT=y."""
+
+if len(sys.argv) != 3 or sys.argv[1] not in UICR:
+    print(__doc__, file=sys.stderr)
+    sys.exit(2)
+chip, path = sys.argv[1:]
+with open(path, "rb") as f:
+    data = f.read()
+
+
+def refuse(why: str) -> None:
+    sys.exit(f"ncs-check-image: {why}")
+
+
+try:
+    if chip == "nrf9151":
+        firmware_scan.check(data, path, "nrf91")
+    segments = list(firmware_scan.segments(data, path))
+except ValueError as e:
+    refuse(str(e))
+if not segments:
+    refuse("the image is empty")
+for addr, seg in segments:
+    if addr < UICR[chip] + 0x1000 and addr + len(seg) > UICR[chip]:
+        refuse(f"it writes the chip's UICR (at {addr:#x}), which holds its debug lock: the bench refuses it")
+    if addr + len(seg) > FLASH_END:
+        refuse(f"it writes {addr:#x}, outside the chip's flash: the bench refuses it")
+start = min(addr for addr, _ in segments)
+if start:
+    refuse(NOT_AT_ZERO.format(start=start))
