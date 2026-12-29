@@ -1,0 +1,33 @@
+# The stm32cube-u3 image: stm32cube-u3/ in this repo, published as ghcr.io/<owner>/<repo>/stm32cube-u3.
+name: stm32cube-u3
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - stm32cube-u3/**
+      - .github/workflows/stm32cube-u3.yml
+      - .github/workflows/image.yml
+  pull_request:
+    paths:
+      - stm32cube-u3/**
+      - .github/workflows/stm32cube-u3.yml
+      - .github/workflows/image.yml
+  workflow_dispatch:
+
+concurrency:
+  group: stm32cube-u3-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    uses: ./.github/workflows/image.yml
+    with:
+      image: stm32cube-u3
+      version_arg: STM32CUBEU3_VERSION
+      smoke_test: stm32u3-smoke-test
+      description: STM32CubeU3 1.5.0 + Arm GNU Toolchain 14.3.Rel1 + CMake for the NUCLEO-U385RG-Q (STM32U385) with the X-NUCLEO-GFX01M2 display

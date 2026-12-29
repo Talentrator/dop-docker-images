@@ -1,0 +1,29 @@
+#!/usr/bin/python3
+"""firmware-scan FAMILY FILE...: the bench's firmware check, run where the firmware is built.
+
+The bench refuses to flash an image that can reach the chip's irreversible security
+features (an STM32's option bytes or read-out protection, the EFR32 Secure Engine's
+device-erase disable and OTP, the RP2350's OTP fuses): there is no spare board. This runs
+the same check (firmware_scan.py, a copy of the bench's own, from the dop-boards repo) so a
+build that would be refused fails here, with the same message, instead of at grading.
+
+Exit status: 0 if every FILE is fine, 1 if one would be refused, 2 for a usage error.
+"""
+import os
+import sys
+
+sys.path.insert(0, "/usr/local/lib/firmware-scan")
+import firmware_scan  # noqa: E402
+
+if len(sys.argv) < 3 or sys.argv[1] not in firmware_scan.RULES:
+    sys.exit(f"usage: firmware-scan {{{'|'.join(firmware_scan.RULES)}}} FILE...")
+refused = 0
+for path in sys.argv[2:]:
+    with open(path, "rb") as f:
+        data = f.read()
+    try:
+        firmware_scan.check(data, os.path.basename(path), sys.argv[1])
+    except ValueError as e:
+        print(f"firmware-scan: {e}", file=sys.stderr)
+        refused = 1
+sys.exit(refused)
