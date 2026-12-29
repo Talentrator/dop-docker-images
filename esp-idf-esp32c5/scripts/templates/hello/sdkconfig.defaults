@@ -1,0 +1,5 @@
+# Espressif ESP32-C5-DevKitC-1: ESP32-C5-WROOM-1, 8 MB flash
+CONFIG_IDF_TARGET="esp32c5"
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+# the console is the USB-C port marked USB: the chip's own USB Serial/JTAG. UART0 is on the other one
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
