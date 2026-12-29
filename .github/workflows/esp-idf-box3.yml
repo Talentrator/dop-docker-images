@@ -1,0 +1,33 @@
+# The esp-idf-box3 image: esp-idf-box3/ in this repo, published as ghcr.io/<owner>/<repo>/esp-idf-box3.
+name: esp-idf-box3
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - esp-idf-box3/**
+      - .github/workflows/esp-idf-box3.yml
+      - .github/workflows/image.yml
+  pull_request:
+    paths:
+      - esp-idf-box3/**
+      - .github/workflows/esp-idf-box3.yml
+      - .github/workflows/image.yml
+  workflow_dispatch:
+
+concurrency:
+  group: esp-idf-box3-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    uses: ./.github/workflows/image.yml
+    with:
+      image: esp-idf-box3
+      version_arg: IDF_VERSION
+      smoke_test: box3-smoke-test
+      description: ESP-IDF v5.5.6 for the Espressif ESP32-S3-BOX-3, with its display, touch and audio drivers and box3-build
