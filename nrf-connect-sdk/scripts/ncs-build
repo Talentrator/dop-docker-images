@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# ncs-build: build an nRF Connect SDK application for the nRF52840 DK or the nRF9151 DK.
+#
+#   ncs-build -b BOARD [-o OUT_DIR] [-n NAME] PROJECT [-- CMake args...]
+#
+# BOARD is nrf52840dk, nrf9151dk, or a full target such as nrf9151dk/nrf9151.
+# nrf9151dk means nrf9151dk/nrf9151/ns: the application runs beside TF-M in the
+# non-secure world, which the LTE modem library needs. It defaults to $NCS_BOARD.
+#
+# PROJECT is a normal application folder: CMakeLists.txt, prj.conf, src/.
+# It is built in a fresh copy, so nothing is written to it. NAME defaults to the
+# folder's name, OUT_DIR to ./build. Outputs NAME.hex (everything to flash, merged:
+# bootloader and TF-M too, if there are any) and NAME.elf (the application).
+set -euo pipefail
+
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; }
+out=build; name=; board=${NCS_BOARD:-}
+while getopts ":b:o:n:h" opt; do
+  case $opt in
+    b) board=$OPTARG ;;
+    o) out=$OPTARG ;;
+    n) name=$OPTARG ;;
+    h) usage; exit 0 ;;
+    *) echo "ncs-build: unknown option -$OPTARG" >&2; exit 2 ;;
+  esac
+done
+shift $((OPTIND - 1))
+[ $# -ge 1 ] && [ -n "$board" ] || { usage >&2; exit 2; }
+case $board in
+  nrf52840dk) board=nrf52840dk/nrf52840 ;;
+  nrf9151dk)  board=nrf9151dk/nrf9151/ns ;;
+esac
+
+project=$(cd "$1" 2>/dev/null && pwd) || { echo "ncs-build: $1 is not a folder" >&2; exit 2; }
+shift; [ "${1:-}" = -- ] && shift
+[ -f "$project/CMakeLists.txt" ] || { echo "ncs-build: $project has no CMakeLists.txt" >&2; exit 2; }
+: "${name:=$(basename "$project")}"
+name=$(printf '%s' "$name" | tr -c 'A-Za-z0-9_.-' '_')
+out=$(mkdir -p "$out" && cd "$out" && pwd)
+rm -f "${out:?}/${name:?}.hex" "${out:?}/${name:?}.elf"
+
+work=$(mktemp -d /tmp/ncs-XXXXXX)
+trap 'rm -rf "${work:?}"' EXIT
+mkdir "$work/$name"
+# an old build folder in the project is left behind, not copied
+tar -C "$project" --exclude=./build -cf - . | tar -C "$work/$name" -xf -
+
+# the SDK's own Python first: with another venv first on PATH, its scripts would miss their packages
+export PATH="$NCS_VENV/bin:$PATH"
+unset VIRTUAL_ENV PYTHONPATH PYTHONHOME
+echo "==> $name for $board"
+cd "$NCS_ROOT"
+west build -p always -b "$board" -d "$work/build" "$work/$name" -- \
+  -DPython3_EXECUTABLE="$NCS_VENV/bin/python3" -DWEST_PYTHON="$NCS_VENV/bin/python3" "$@"
+
+app="$work/build/$name/zephyr"
+[ -d "$app" ] || app="$work/build/zephyr"
+hex=
+for f in "$work/build/merged.hex" "$app/merged.hex" "$app/tfm_merged.hex" "$app/zephyr.hex"; do
+  [ -f "$f" ] && { hex=$f; break; }
+done
+[ -n "$hex" ] || { echo "ncs-build: the build made no .hex" >&2; exit 1; }
+case $board in *nrf52840*) chip=nrf52840 ;; *nrf9151*) chip=nrf9151 ;; *) chip= ;; esac
+[ -z "$chip" ] || ncs-check-image $chip "$hex" || { echo "ncs-build: nothing was kept" >&2; exit 1; }
+cp "$hex" "$out/$name.hex"
+cp "$app/zephyr.elf" "$out/$name.elf"
+echo "==> $out/$name.hex (from ${hex#"$work"/build/}), $name.elf"

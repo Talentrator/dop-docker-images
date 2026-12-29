@@ -20,6 +20,7 @@ published to GHCR as `ghcr.io/talentrator/dop-docker-images/<folder>`.
 | [`arduino-nano-matter`](arduino-nano-matter) | arduino-cli 1.6.0 + SiliconLabs:silabs 5.0.0 + GCC 12.2.rel1 for the Arduino Nano Matter (MGM240S, EFR32MG24), with `nano-matter-build` | ~1.5 GB |
 | [`stm32cube-wb0`](stm32cube-wb0) | STM32CubeWB0 1.5.0 (HAL, BSP, STM32_BLE stack, FreeRTOS) + Arm GNU Toolchain 14.3.Rel1 + CMake for the NUCLEO-WB09KE (STM32WB09), with `stm32wb0-build` | ~0.9 GB |
 | [`msdk-max78002`](msdk-max78002) | Analog Devices MSDK 2024_10 + Arm GNU Toolchain 14.3.Rel1 + xPack RISC-V GCC 12.2.0-3 for the MAX78002 EV Kit (Cortex-M4F + RISC-V coprocessor), single- or dual-core, with `max78002-build` | ~1.2 GB |
+| [`nrf-connect-sdk`](nrf-connect-sdk) | Nordic nRF Connect SDK v3.4.3 (Zephyr 4.4.2) + Zephyr SDK 1.0.1 Arm GCC for the nRF52840 DK and the nRF9151 DK, with `ncs-build` | ~3.4 GB |
 
 For DOP, always use the pinned digest a workflow run prints in its summary, not a tag:
 `ghcr.io/talentrator/dop-docker-images/<image>@sha256:<digest>`.
