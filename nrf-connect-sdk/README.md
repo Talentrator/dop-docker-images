@@ -3,7 +3,7 @@
 Nordic's **nRF Connect SDK v3.4.3** (Zephyr 4.4.2) for the **nRF52840 DK** (PCA10056, Cortex-M4F) and
 the **nRF9151 DK** (PCA10171, Cortex-M33 with TrustZone and an LTE modem), with the Zephyr SDK 1.0.1
 Arm GCC, for building their firmware headless: the agent box and the grader box of a task for either
-kit. About **3.4 GB unpacked**.
+kit. About **2.5 GB unpacked**.
 
 ## Included
 
