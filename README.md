@@ -24,6 +24,7 @@ published to GHCR as `ghcr.io/talentrator/dop-docker-images/<folder>`.
 | [`stm32cube-u3`](stm32cube-u3) | STM32CubeU3 1.5.0 (HAL, BSP, ThreadX, USBX) + a driver for the X-NUCLEO-GFX01M2 display + Arm GNU Toolchain 14.3.Rel1 + CMake for the NUCLEO-U385RG-Q (STM32U385), with `stm32u3-build` | ~1.1 GB |
 | [`msdk-max78002`](msdk-max78002) | Analog Devices MSDK 2024_10 + Arm GNU Toolchain 14.3.Rel1 + xPack RISC-V GCC 12.2.0-3 for the MAX78002 EV Kit (Cortex-M4F + RISC-V coprocessor), single- or dual-core, with `max78002-build` | ~1.2 GB |
 | [`nrf-connect-sdk`](nrf-connect-sdk) | Nordic nRF Connect SDK v3.4.3 (Zephyr 4.4.2) + Zephyr SDK 1.0.1 Arm GCC for the nRF52840 DK and the nRF9151 DK, with `ncs-build` | ~2.5 GB |
+| [`openems`](openems) | openEMS 0.37.0 FDTD electromagnetic solver + CSXCAD with their Python modules (python3 3.13, numpy, h5py), built from source, for PCB antenna and RF tasks, with `openems-smoke-test` | ~1.2 GB |
 
 For DOP, always use the pinned digest a workflow run prints in its summary, not a tag:
 `ghcr.io/talentrator/dop-docker-images/<image>@sha256:<digest>`.
