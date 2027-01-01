@@ -21,8 +21,10 @@ builds `FROM` this image instead.
 | make, `openems-smoke-test` | | Debian, this folder's `scripts/` |
 
 The tag and each submodule commit are checked during the build. The libraries are in `/opt/openEMS/lib` (found
-through `/etc/ld.so.conf.d`, not `LD_LIBRARY_PATH`), the binary in `/opt/openEMS/bin` (on `PATH`), the Python
-modules on `PYTHONPATH`. Nothing needs the internet at run time.
+through `/etc/ld.so.conf.d`, not `LD_LIBRARY_PATH`), the binaries in `/opt/openEMS/bin` (linked into
+`/usr/local/bin`), the Python modules found through a `.pth` file in python3's dist-packages. Both work without any
+environment variable, so a login shell (`su - root -c ...`, as DOP runs commands) finds them too. Nothing needs the
+internet at run time.
 
 ## Not included
 

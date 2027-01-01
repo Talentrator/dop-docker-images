@@ -78,8 +78,13 @@ ENV PATH=/opt/openEMS/bin:$PATH \
     PYTHONPATH=/opt/openEMS/py/local/lib/python3.13/dist-packages \
     PYTHONDONTWRITEBYTECODE=1
 
+# A login shell (su - root -c, as DOP runs commands) drops ENV: find the modules and the binary without it
+RUN echo /opt/openEMS/py/local/lib/python3.13/dist-packages > /usr/lib/python3/dist-packages/openems.pth \
+    && ln -s /opt/openEMS/bin/* /usr/local/bin/
+
 COPY --chmod=755 scripts/smoke-test.py /usr/local/bin/openems-smoke-test
-RUN python3 -c "import CSXCAD, openEMS, numpy, h5py" && openEMS --help | grep -q "openEMS 64bit"
+RUN python3 -c "import CSXCAD, openEMS, numpy, h5py" && openEMS --help | grep -q "openEMS 64bit" \
+    && su - root -c 'cd /tmp && python3 -c "import CSXCAD, openEMS, numpy, h5py" && openEMS --help | grep -q "openEMS 64bit"'
 
 LABEL org.opencontainers.image.title="openems" \
       org.opencontainers.image.description="openEMS ${OPENEMS_VERSION} FDTD solver + CSXCAD, with their Python modules (python3 3.13, numpy, h5py)"
