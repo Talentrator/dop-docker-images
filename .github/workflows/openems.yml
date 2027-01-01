@@ -1,0 +1,33 @@
+# The openems image: openems/ in this repo, published as ghcr.io/<owner>/<repo>/openems.
+name: openems
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - openems/**
+      - .github/workflows/openems.yml
+      - .github/workflows/image.yml
+  pull_request:
+    paths:
+      - openems/**
+      - .github/workflows/openems.yml
+      - .github/workflows/image.yml
+  workflow_dispatch:
+
+concurrency:
+  group: openems-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    uses: ./.github/workflows/image.yml
+    with:
+      image: openems
+      version_arg: OPENEMS_VERSION
+      smoke_test: openems-smoke-test
+      description: openEMS 0.37.0 FDTD electromagnetic solver + CSXCAD, with their Python modules (python3 3.13, numpy, h5py)
